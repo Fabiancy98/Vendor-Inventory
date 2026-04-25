@@ -53,8 +53,12 @@ class VendorProductController extends Controller
     {
         Gate::authorize('create', Product::class);
         $vendorId = Auth::id();
-        $this->productService->createProduct($vendorId, $request->validated());
-        return response()->json(['message' => 'Product created successfully'], 201);
+        try {
+            $this->productService->createProduct($vendorId, $request->validated());
+            return response()->json(['message' => 'Product created successfully'], 201);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 
     /**
@@ -99,8 +103,12 @@ class VendorProductController extends Controller
     {
         $vendor = Auth::user();
         $filters = $request->only(['search', 'status']);
-        $products = $this->productService->getVendorProducts($vendor->id, $filters);
-        return response()->json(ProductResource::collection($products)->response()->getData(true));
+        try {
+            $products = $this->productService->getVendorProducts($vendor->id, $filters);
+            return response()->json(ProductResource::collection($products)->response()->getData(true));
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 
     /**
@@ -131,8 +139,12 @@ class VendorProductController extends Controller
     public function show(Product $product): JsonResponse
     {
         Gate::authorize('view', $product);
-        $product = $this->productService->getVendorProduct($product);
-        return response()->json(new ProductResource($product));
+        try {
+            $product = $this->productService->getVendorProduct($product);
+            return response()->json(new ProductResource($product));
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 
     /**
@@ -175,8 +187,12 @@ class VendorProductController extends Controller
     {
         Gate::authorize('update', $product);
         $vendorId = Auth::id();
-        $this->productService->updateProduct($vendorId, $product, $request->validated());
-        return response()->json(['message' => 'Product updated successfully']);
+        try {
+            $this->productService->updateProduct($vendorId, $product, $request->validated());
+            return response()->json(['message' => 'Product updated successfully']);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 
     /**
@@ -208,7 +224,12 @@ class VendorProductController extends Controller
     {
         Gate::authorize('delete', $product);
         $vendorId = Auth::id();
-        $this->productService->deleteProduct($vendorId, $product);
-        return response()->json(['message' => 'Product deleted successfully']);
+
+        try {
+            $this->productService->deleteProduct($vendorId, $product);
+            return response()->json(['message' => 'Product deleted successfully']);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 }

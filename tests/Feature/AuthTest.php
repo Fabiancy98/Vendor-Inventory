@@ -2,46 +2,56 @@
 
 namespace Tests\Feature;
 
-use App\Models\Vendor;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_vendor_can_register(): void
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->app->make(PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->seed(\Database\Seeders\RolePermissionSeeder::class);
+    }
+
+    public function test_user_can_register(): void
     {
         $response = $this->postJson('/api/auth/register', [
-            'name' => 'Test Vendor',
+            'name' => 'Test User',
             'email' => 'test@example.com',
             'password' => 'password123',
             'password_confirmation' => 'password123',
             'business_name' => 'Test Business',
+            'role' => 'vendor',
         ]);
 
         $response->assertStatus(201)
-            ->assertJsonStructure(['vendor' => ['id', 'name', 'email', 'business_name']]);
+            ->assertJson(['message' => 'Successfully Registered']);
 
-        $this->assertDatabaseHas('vendors', ['email' => 'test@example.com']);
+        $this->assertDatabaseHas('users', ['email' => 'test@example.com']);
     }
 
-    public function test_vendor_can_login(): void
+    public function test_user_can_login(): void
     {
-        $vendor = Vendor::factory()->create([
+        $user = User::factory()->create([
             'password' => bcrypt('password123'),
         ]);
 
         $response = $this->postJson('/api/auth/login', [
-            'email' => $vendor->email,
+            'email' => $user->email,
             'password' => 'password123',
         ]);
 
         $response->assertStatus(200)
-            ->assertJsonStructure(['vendor', 'token', 'token_type', 'expires_in']);
+            ->assertJsonStructure(['user', 'token', 'token_type', 'expires_in']);
     }
 
-    public function test_vendor_cannot_login_with_invalid_credentials(): void
+    public function test_user_cannot_login_with_invalid_credentials(): void
     {
         $response = $this->postJson('/api/auth/login', [
             'email' => 'nonexistent@example.com',
@@ -51,10 +61,11 @@ class AuthTest extends TestCase
         $response->assertStatus(401);
     }
 
-    public function test_authenticated_vendor_can_logout(): void
+    public function test_authenticated_user_can_logout(): void
     {
-        $vendor = Vendor::factory()->create();
-        $token = auth()->guard('api')->login($vendor);
+        /** @var User $user */
+        $user = User::factory()->create();
+        $token = Auth::guard('api')->login($user);
 
         $response = $this->withHeader('Authorization', 'Bearer ' . $token)
             ->postJson('/api/auth/logout');
@@ -62,19 +73,20 @@ class AuthTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function test_authenticated_vendor_can_get_profile(): void
+    public function test_authenticated_user_can_get_profile(): void
     {
-        $vendor = Vendor::factory()->create();
-        $token = auth()->guard('api')->login($vendor);
+        /** @var User $user */
+        $user = User::factory()->create();
+        $token = Auth::guard('api')->login($user);
 
         $response = $this->withHeader('Authorization', 'Bearer ' . $token)
             ->getJson('/api/auth/me');
 
         $response->assertStatus(200)
-            ->assertJson(['vendor' => ['id' => $vendor->id]]);
+            ->assertJson(['user' => ['id' => $user->id]]);
     }
 
-    public function test_unauthenticated_vendor_cannot_access_protected_routes(): void
+    public function test_unauthenticated_user_cannot_access_protected_routes(): void
     {
         $response = $this->getJson('/api/auth/me');
         $response->assertStatus(401);

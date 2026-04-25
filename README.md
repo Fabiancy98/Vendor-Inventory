@@ -5,13 +5,16 @@ A production-ready RESTful API for a Multi-Vendor Product & Inventory Management
 ## Features
 
 - **JWT Authentication** using `php-open-source-saver/jwt-auth`
-- **Swagger/OpenAPI 3.0 Documentation** using `darkaonline/l5-swagger`
+- **Role-Based Access Control** using `spatie/laravel-permission` (vendor/guest roles)
+- **Swagger/OpenAPI 3.1 Documentation** using `darkaonline/l5-swagger`
 - **Redis Caching** with tag invalidation and TTLs
-- **Docker + Docker Compose** for local development
+- **Docker + Docker Compose** for containerized development
 - **PHPUnit Feature Tests** with RefreshDatabase trait
-- **Service/Repository Pattern** with pessimistic locking
-- **Soft Deletes** and UUID primary keys
-- **Custom Exception Handling**
+- **Service/Repository Pattern** for separation of concerns
+- **Soft Deletes** on products
+- **UUID primary keys** for all models
+- **Custom Exception Handling** with try-catch in all controllers
+- **Policy-based Authorization** using Laravel Gates
 
 ## Tech Stack
 
@@ -92,6 +95,12 @@ A production-ready RESTful API for a Multi-Vendor Product & Inventory Management
     php artisan db:seed
     ```
 
+    This runs:
+    - `RolePermissionSeeder` - Creates vendor and guest roles with permissions
+    - `RoleSeeder` - Creates additional role definitions
+    - `UserSeeder` - Creates sample users
+    - `ProductSeeder` - Creates sample products
+
 9. **Generate Swagger documentation**
 
     ```bash
@@ -108,13 +117,18 @@ A production-ready RESTful API for a Multi-Vendor Product & Inventory Management
 1. **Build and start containers**
 
     ```bash
-    docker-compose up -d
+    docker-compose up -d --build
     ```
 
-2. **Run migrations inside the container**
+    The Dockerfile automatically:
+    - Sets storage permissions to 777
+    - Generates the application key
+    - Caches the configuration
+
+2. **Run migrations and seeding inside the container**
 
     ```bash
-    docker-compose exec app php artisan migrate
+    docker-compose exec app php artisan migrate --force
     docker-compose exec app php artisan db:seed
     docker-compose exec app php artisan l5-swagger:generate
     ```
@@ -139,31 +153,35 @@ Authorization: Bearer {token}
 
 #### Authentication
 
-- `POST /api/auth/register` - Register a new vendor
-- `POST /api/auth/login` - Login a vendor
+- `POST /api/auth/register` - Register a new user (vendor or guest)
+- `POST /api/auth/login` - Login a user (vendor or guest)
 - `POST /api/auth/logout` - Logout (requires authentication)
 - `POST /api/auth/refresh` - Refresh JWT token (requires authentication)
-- `GET /api/auth/me` - Get authenticated vendor profile (requires authentication)
+- `GET /api/auth/me` - Get authenticated user profile (requires authentication)
 
 #### Public Products
 
 - `GET /api/products` - List all active products (public)
-- `GET /api/products/{id}` - Get a single active product (public)
+- `GET /api/products/{product}` - Get a single active product (public)
 
-#### Vendor Products (requires authentication)
+#### Vendor Products (requires vendor role)
 
 - `POST /api/vendor/products` - Create a new product
-- `GET /api/vendor/products` - List vendor's products
-- `GET /api/vendor/products/{id}` - Get a single product
-- `PUT /api/vendor/products/{id}` - Update a product
-- `DELETE /api/vendor/products/{id}` - Delete a product
+- `GET /api/vendor/products` - List vendor's own products
+- `GET /api/vendor/products/{product}` - Get a single product
+- `PUT /api/vendor/products/{product}` - Update a product
+- `DELETE /api/vendor/products/{product}` - Delete a product
 
-#### Vendor Orders (requires authentication)
+#### Guest Orders (requires guest role)
 
-- `POST /api/vendor/orders` - Create a new order
-- `GET /api/vendor/orders` - List vendor's orders
-- `GET /api/vendor/orders/{id}` - Get a single order
-- `PUT /api/vendor/orders/{id}/status` - Update order status
+- `POST /api/orders` - Create a new order
+- `GET /api/orders` - List own orders
+- `GET /api/orders/{order}` - Get a single order
+
+#### Vendor Orders (requires vendor role)
+
+- `GET /api/vendor/orders` - List all orders for vendor's products
+- `PUT /api/vendor/orders/{order}/status` - Update order status (confirmed/cancelled)
 
 ## Testing
 
@@ -179,14 +197,44 @@ Tests use SQLite in-memory database and array cache driver to avoid external dep
 
 ```
 app/
+├── Exceptions/
+│   └── Handler.php     # Global exception handler
 ├── Http/
 │   ├── Controllers/     # API Controllers with Swagger annotations
-│   ├── Requests/        # Form Request validation classes
-│   └── Resources/       # API Resource transformers
+│   │   ├── AuthController.php
+│   │   ├── PublicProductController.php
+│   │   ├── VendorOrderController.php
+│   │   └── VendorProductController.php
+│   ├── Middleware/     # Custom middleware
+│   ├── Requests/       # Form Request validation classes
+│   │   ├── LoginVendorRequest.php
+│   │   ├── RegisterVendorRequest.php
+│   │   ├── StoreOrderRequest.php
+│   │   ├── StoreProductRequest.php
+│   │   └── UpdateProductRequest.php
+│   └── Resources/      # API Resource transformers
+│       ├── OrderResource.php
+│       ├── ProductResource.php
+│       ├── UserResource.php
+│       └── UserProfileResource.php
 ├── Models/             # Eloquent models with relationships
+│   ├── Order.php
+│   ├── Product.php
+│   └── User.php
+├── Policies/           # Authorization policies
+│   ├── OrderPolicy.php
+│   └── ProductPolicy.php
 ├── Repositories/       # Repository pattern implementations
-├── Services/           # Business logic layer
-└── Exceptions/         # Custom exception handlers
+│   ├── OrderRepository.php
+│   ├── OrderRepositoryInterface.php
+│   ├── ProductRepository.php
+│   ├── ProductRepositoryInterface.php
+│   ├── UserRepository.php
+│   └── UserRepositoryInterface.php
+└── Services/           # Business logic layer
+    ├── AuthService.php
+    ├── OrderService.php
+    └── ProductService.php
 ```
 
 ## Configuration
@@ -203,11 +251,29 @@ app/
 - **TTL**: 600 seconds (10 minutes) for product listings
 - **Tag Invalidation**: Used for vendor-specific product caches
 
+### Database
+
+- **Primary Keys**: UUID (string) for all models
+- **Soft Deletes**: Enabled on Product model
+- **Relationships**:
+    - User hasMany Products (as vendor)
+    - User hasMany Orders (as guest)
+    - Product belongsTo User (vendor)
+    - Product hasMany Orders
+    - Order belongsTo Product
+    - Order belongsTo User (guest)
+
+### Authorization
+
+- **Roles**: vendor, guest (using Spatie Laravel Permission)
+- **Policies**: ProductPolicy, OrderPolicy
+- **Middleware**: auth, role:vendor, role:guest
+
 ### Docker Ports
 
 - **Nginx**: 8000:80
 - **MySQL**: 3307:3306
-- **Redis**: 6380:6379
+- **Redis**: 6381:6379
 
 ## License
 

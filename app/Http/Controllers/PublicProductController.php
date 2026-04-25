@@ -55,9 +55,13 @@ class PublicProductController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $filters = $request->only(['search', 'vendor_id']);
-        $products = $this->productService->getPublicProducts($filters);
-        return response()->json(ProductResource::collection($products)->response()->getData(true));
+        try {
+            $filters = $request->only(['search', 'vendor_id']);
+            $products = $this->productService->getPublicProducts($filters);
+            return response()->json(ProductResource::collection($products)->response()->getData(true));
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 
     /**
@@ -84,7 +88,11 @@ class PublicProductController extends Controller
      */
     public function show(Product $product): JsonResponse
     {
-        $product = $this->productService->getPublicProduct($product);
-        return response()->json(new ProductResource($product));
+        try {
+            $product = $this->productService->getPublicProduct($product);
+            return response()->json(new ProductResource($product));
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 }

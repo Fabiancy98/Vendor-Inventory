@@ -4,7 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\Vendor;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -17,12 +17,11 @@ class OrderFactory extends Factory
     public function definition(): array
     {
         $product = Product::factory()->create();
+        $user = User::factory()->create();
 
         return [
             'product_id' => $product->id,
-            'vendor_id' => $product->vendor_id,
-            'customer_name' => fake()->name(),
-            'customer_email' => fake()->safeEmail(),
+            'user_id' => $user->id,
             'quantity' => fake()->numberBetween(1, 10),
             'unit_price' => $product->price,
             'total_price' => $product->price * fake()->numberBetween(1, 10),

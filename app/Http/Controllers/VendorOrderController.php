@@ -49,8 +49,13 @@ class VendorOrderController extends Controller
     public function store(StoreOrderRequest $request): JsonResponse
     {
         $userId = Auth::id();
-        $this->orderService->createOrder($userId, $request->validated());
-        return response()->json(['message' => "Order created successfully"], 201);
+
+        try {
+            $this->orderService->createOrder($userId, $request->validated());
+            return response()->json(['message' => "Order created successfully"], 201);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 
     /**
@@ -80,8 +85,12 @@ class VendorOrderController extends Controller
     public function index(Request $request): JsonResponse
     {
         $userId = Auth::id();
-        $orders = $this->orderService->getUserOrders($userId);
-        return response()->json(OrderResource::collection($orders)->response()->getData(true));
+        try {
+            $orders = $this->orderService->getUserOrders($userId);
+            return response()->json(OrderResource::collection($orders)->response()->getData(true));
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 
     /**
@@ -152,8 +161,12 @@ class VendorOrderController extends Controller
     {
         Gate::authorize('updateStatus', $order);
         $request->validate(['status' => 'required|in:confirmed,cancelled']);
-        $updatedOrder = $this->orderService->updateOrderStatus($order, $request->status);
-        return response()->json(['message' => 'Order status updated successfully']);
+        try {
+            $updatedOrder = $this->orderService->updateOrderStatus($order, $request->status);
+            return response()->json(['message' => 'Order status updated successfully']);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 
     /**
@@ -184,7 +197,11 @@ class VendorOrderController extends Controller
     {
         Gate::authorize('viewAny', Order::class);
         $vendorId = Auth::id();
-        $orders = $this->orderService->getVendorOrders($vendorId);
-        return response()->json(OrderResource::collection($orders)->response()->getData(true));
+        try {
+            $orders = $this->orderService->getVendorOrders($vendorId);
+            return response()->json(OrderResource::collection($orders)->response()->getData(true));
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 }

@@ -55,8 +55,12 @@ class AuthController extends Controller
      */
     public function register(RegisterVendorRequest $request): JsonResponse
     {
-        $user = $this->authService->register($request->validated());
-        return response()->json(['message' => "Successfully Registered"], 201);
+        try {
+            $user = $this->authService->register($request->validated());
+            return response()->json(['message' => "Successfully Registered"], 201);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 
     /**
@@ -87,13 +91,17 @@ class AuthController extends Controller
      */
     public function login(LoginVendorRequest $request): JsonResponse
     {
-        $result = $this->authService->login($request->email, $request->password);
-        return response()->json([
-            'user' => new UserResource($result['user']),
-            'token' => $result['token'],
-            'token_type' => $result['token_type'],
-            'expires_in' => $result['expires_in'],
-        ]);
+        try {
+            $result = $this->authService->login($request->email, $request->password);
+            return response()->json([
+                'user' => new UserResource($result['user']),
+                'token' => $result['token'],
+                'token_type' => $result['token_type'],
+                'expires_in' => $result['expires_in'],
+            ]);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 
     /**
@@ -108,8 +116,12 @@ class AuthController extends Controller
      */
     public function logout(): JsonResponse
     {
-        $this->authService->logout();
-        return response()->json(['message' => 'Logout successful']);
+        try {
+            $this->authService->logout();
+            return response()->json(['message' => 'Logout successful']);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 
     /**
@@ -132,8 +144,12 @@ class AuthController extends Controller
      */
     public function refresh(): JsonResponse
     {
-        $result = $this->authService->refresh();
-        return response()->json($result);
+        try {
+            $result = $this->authService->refresh();
+            return response()->json($result);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 
     /**
@@ -154,7 +170,11 @@ class AuthController extends Controller
      */
     public function me(): JsonResponse
     {
-        $user = $this->authService->me();
-        return response()->json(['user' => new UserProfileResource($user)]);
+        try {
+            $user = $this->authService->me();
+            return response()->json(['user' => new UserProfileResource($user)]);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 }
