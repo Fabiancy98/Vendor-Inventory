@@ -15,7 +15,7 @@ class OrderRepository implements OrderRepositoryInterface
     public function getUserOrders(string $userId, int $perPage = 15): LengthAwarePaginator
     {
         return Order::where('user_id', $userId)
-            ->with(['product:id,name,price', 'product.vendor:id,business_name'])
+            ->with(['product:id,name,price,vendor_id', 'product.vendor:id,business_name'])
             ->orderBy('created_at', 'desc')
             ->paginate($perPage);
     }
@@ -25,7 +25,7 @@ class OrderRepository implements OrderRepositoryInterface
         return Order::whereHas('product', function ($query) use ($vendorId) {
             $query->where('vendor_id', $vendorId);
         })
-            ->with(['product:id,name,price', 'user:id,name'])
+            ->with(['product:id,name,price,vendor_id', 'user:id,name', 'product.vendor:id,business_name'])
             ->orderBy('created_at', 'desc')
             ->paginate($perPage);
     }
