@@ -1,58 +1,214 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Losode Multi-Vendor API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A production-ready RESTful API for a Multi-Vendor Product & Inventory Management System built with Laravel 13.
 
-## About Laravel
+## Features
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **JWT Authentication** using `php-open-source-saver/jwt-auth`
+- **Swagger/OpenAPI 3.0 Documentation** using `darkaonline/l5-swagger`
+- **Redis Caching** with tag invalidation and TTLs
+- **Docker + Docker Compose** for local development
+- **PHPUnit Feature Tests** with RefreshDatabase trait
+- **Service/Repository Pattern** with pessimistic locking
+- **Soft Deletes** and UUID primary keys
+- **Custom Exception Handling**
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Tech Stack
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **PHP**: 8.3+
+- **Framework**: Laravel 13
+- **Database**: MySQL 8.0
+- **Cache/Session/Queue**: Redis 7
+- **Authentication**: JWT (php-open-source-saver/jwt-auth)
+- **API Documentation**: Swagger/OpenAPI 3.0 (darkaonline/l5-swagger)
 
-## Learning Laravel
+## Installation
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### Prerequisites
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- PHP 8.3 or higher
+- Composer
+- MySQL 8.0
+- Redis 7
+- Docker & Docker Compose (optional, for containerized setup)
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+### Local Setup
 
-## Agentic Development
+1. **Clone the repository**
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+    ```bash
+    git clone <repository-url>
+    cd losode
+    ```
 
-```bash
-composer require laravel/boost --dev
+2. **Install dependencies**
 
-php artisan boost:install
+    ```bash
+    composer install
+    ```
+
+3. **Copy environment file**
+
+    ```bash
+    cp .env.example .env
+    ```
+
+4. **Generate application key**
+
+    ```bash
+    php artisan key:generate
+    ```
+
+5. **Generate JWT secret**
+
+    ```bash
+    php artisan jwt:secret
+    ```
+
+6. **Configure environment variables**
+   Edit `.env` and set your database and Redis credentials:
+
+    ```env
+    DB_CONNECTION=mysql
+    DB_HOST=127.0.0.1
+    DB_PORT=3306
+    DB_DATABASE=losode_db
+    DB_USERNAME=root
+    DB_PASSWORD=
+
+    REDIS_HOST=127.0.0.1
+    REDIS_PORT=6379
+    ```
+
+7. **Run migrations**
+
+    ```bash
+    php artisan migrate
+    ```
+
+8. **Seed the database**
+
+    ```bash
+    php artisan db:seed
+    ```
+
+9. **Generate Swagger documentation**
+
+    ```bash
+    php artisan l5-swagger:generate
+    ```
+
+10. **Start the development server**
+    ```bash
+    php artisan serve
+    ```
+
+### Docker Setup
+
+1. **Build and start containers**
+
+    ```bash
+    docker-compose up -d
+    ```
+
+2. **Run migrations inside the container**
+
+    ```bash
+    docker-compose exec app php artisan migrate
+    docker-compose exec app php artisan db:seed
+    docker-compose exec app php artisan l5-swagger:generate
+    ```
+
+3. **Access the application**
+    - API: http://localhost:8000
+    - Swagger UI: http://localhost:8000/api/documentation
+
+## API Documentation
+
+Swagger UI is available at: `http://localhost:8000/api/documentation`
+
+### Authentication
+
+Most endpoints require JWT authentication. Include the token in the Authorization header:
+
+```
+Authorization: Bearer {token}
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### Endpoints
 
-## Contributing
+#### Authentication
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+- `POST /api/auth/register` - Register a new vendor
+- `POST /api/auth/login` - Login a vendor
+- `POST /api/auth/logout` - Logout (requires authentication)
+- `POST /api/auth/refresh` - Refresh JWT token (requires authentication)
+- `GET /api/auth/me` - Get authenticated vendor profile (requires authentication)
 
-## Code of Conduct
+#### Public Products
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+- `GET /api/products` - List all active products (public)
+- `GET /api/products/{id}` - Get a single active product (public)
 
-## Security Vulnerabilities
+#### Vendor Products (requires authentication)
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+- `POST /api/vendor/products` - Create a new product
+- `GET /api/vendor/products` - List vendor's products
+- `GET /api/vendor/products/{id}` - Get a single product
+- `PUT /api/vendor/products/{id}` - Update a product
+- `DELETE /api/vendor/products/{id}` - Delete a product
+
+#### Vendor Orders (requires authentication)
+
+- `POST /api/vendor/orders` - Create a new order
+- `GET /api/vendor/orders` - List vendor's orders
+- `GET /api/vendor/orders/{id}` - Get a single order
+- `PUT /api/vendor/orders/{id}/status` - Update order status
+
+## Testing
+
+Run the feature tests:
+
+```bash
+php artisan test
+```
+
+Tests use SQLite in-memory database and array cache driver to avoid external dependencies.
+
+## Project Structure
+
+```
+app/
+├── Http/
+│   ├── Controllers/     # API Controllers with Swagger annotations
+│   ├── Requests/        # Form Request validation classes
+│   └── Resources/       # API Resource transformers
+├── Models/             # Eloquent models with relationships
+├── Repositories/       # Repository pattern implementations
+├── Services/           # Business logic layer
+└── Exceptions/         # Custom exception handlers
+```
+
+## Configuration
+
+### JWT Configuration
+
+- **TTL**: 1440 minutes (24 hours)
+- **Refresh TTL**: 20160 minutes (14 days)
+- **Algorithm**: HS256
+
+### Cache Configuration
+
+- **Driver**: Redis
+- **TTL**: 600 seconds (10 minutes) for product listings
+- **Tag Invalidation**: Used for vendor-specific product caches
+
+### Docker Ports
+
+- **Nginx**: 8000:80
+- **MySQL**: 3307:3306
+- **Redis**: 6380:6379
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+The MIT License (MIT). Please see License File for more information.
